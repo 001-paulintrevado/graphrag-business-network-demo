@@ -3,7 +3,10 @@ anthropic>=0.30.0
 tavily-python>=0.3.3
 
 # Vector DB
-qdrant-client>=1.9.0
+# Pinned to the 1.9.x line to match the qdrant server image (v1.9.2) in
+# docker-compose. Newer clients (>=1.12) drop `.search()` for a Query API
+# that requires a newer server, so the major/minor must stay aligned.
+qdrant-client>=1.9.0,<1.10.0
 sentence-transformers>=3.0.0
 
 # Graph DB

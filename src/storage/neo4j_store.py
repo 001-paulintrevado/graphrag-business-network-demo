@@ -84,19 +84,23 @@ class Neo4jStore:
                     confidence=rel.confidence,
                 )
 
-    def get_network(self, person_id: str, hops: int = 2) -> dict:
+    def get_network(self, person_id: str, hops: int = 2) -> list[dict]:
         """Return all persons within `hops` degrees of the target."""
+        # Neo4j forbids a parameter in the variable-length bound (`*1..$hops`),
+        # so the upper bound must be inlined. Coercing to int keeps it
+        # injection-safe.
+        hops = int(hops)
         with self._driver.session() as s:
             result = s.run(
-                """
-                MATCH path = (src:Person {id: $pid})-[:INTERACTS_WITH*1..$hops]-(other:Person)
+                f"""
+                MATCH path = (src:Person {{id: $pid}})-[:INTERACTS_WITH*1..{hops}]-(other:Person)
                 RETURN DISTINCT other.id   AS id,
                                other.name  AS name,
                                other.title AS title,
                                length(path) AS hops
                 ORDER BY hops, other.name
                 """,
-                pid=person_id, hops=hops,
+                pid=person_id,
             )
             return [r.data() for r in result]
 

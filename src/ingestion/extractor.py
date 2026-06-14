@@ -61,7 +61,7 @@ def extract_from_articles(
 
     persons: dict[str, Person] = {}
     companies: dict[str, Company] = {}
-    relationships: list[Relationship] = {}
+    relationships: dict[tuple, Relationship] = {}
     person_companies: list[PersonCompany] = []
     article_models: list[Article] = []
 
@@ -161,6 +161,30 @@ def extract_from_articles(
     target_slug = _slug(target_person)
     if target_slug not in persons:
         persons[target_slug] = Person(id=target_slug, name=target_person)
+
+    # ── Reconcile referential integrity ────────────────────────────────
+    # Claude frequently names a person only inside a relationship (never as a
+    # standalone `persons` entry). Neo4j's MERGE tolerates dangling endpoints,
+    # but MySQL's foreign keys reject them. Backfill stub Person records for
+    # every endpoint referenced by a relationship or an employment record so
+    # all three stores stay consistent.
+    for rel in relationships.values():
+        for pid, pname in (
+            (rel.person1_id, rel.person1_name),
+            (rel.person2_id, rel.person2_name),
+        ):
+            if pid and pid not in persons:
+                persons[pid] = Person(id=pid, name=pname or pid)
+
+    for pc in person_companies:
+        if pc.person_id and pc.person_id not in persons:
+            persons[pc.person_id] = Person(id=pc.person_id, name=pc.person_id)
+
+    # A company stub would have no usable name, so drop employment rows whose
+    # company was never captured rather than fabricate one.
+    person_companies = [
+        pc for pc in person_companies if pc.company_id in companies
+    ]
 
     return ExtractionResult(
         persons=list(persons.values()),
