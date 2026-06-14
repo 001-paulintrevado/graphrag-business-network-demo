@@ -1,0 +1,25 @@
+# LLM & APIs
+anthropic>=0.30.0
+tavily-python>=0.3.3
+
+# Vector DB
+qdrant-client>=1.9.0
+sentence-transformers>=3.0.0
+
+# Graph DB
+neo4j>=5.19.0
+
+# Relational DB
+mysql-connector-python>=8.3.0
+SQLAlchemy>=2.0.30
+
+# Data & utils
+pydantic>=2.7.0
+python-dotenv>=1.0.0
+rich>=13.7.0
+typer>=0.12.0
+
+# Benchmarking
+tqdm>=4.66.0
+pandas>=2.2.0
+tabulate>=0.9.0
